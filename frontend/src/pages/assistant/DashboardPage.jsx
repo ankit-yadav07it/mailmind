@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import {
@@ -12,6 +12,10 @@ import {
   Bell,
   Sparkles,
   ArrowRight,
+  Clock,
+  FileText,
+  Settings,
+  CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useDashboardStats } from '../../hooks/useDashboardStats';
@@ -22,6 +26,15 @@ import EmailList from '../../components/email/EmailList';
 import Button from '../../components/ui/Button';
 import Skeleton from '../../components/ui/Skeleton';
 import toast from 'react-hot-toast';
+import './DashboardPage.css';
+
+const FILTER_TABS = [
+  { key: 'all', label: 'All' },
+  { key: 'ASSISTANT_TO_REPLY', label: 'Asst. to Reply' },
+  { key: 'CLIENT_TO_REPLY', label: 'Client to Reply' },
+  { key: 'unread', label: 'Unread' },
+  { key: 'action_required', label: 'Action Required' },
+];
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -34,8 +47,8 @@ export default function DashboardPage() {
   const [meetingsLoading, setMeetingsLoading] = useState(true);
   const [notifications, setNotifications] = useState([]);
   const [notifLoading, setNotifLoading] = useState(true);
+  const [activeFilter, setActiveFilter] = useState('all');
 
-  // Greeting based on time
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const currentDate = format(new Date(), 'EEEE, MMMM d, yyyy');
@@ -43,8 +56,11 @@ export default function DashboardPage() {
   const fetchRecent = async () => {
     try {
       setConversationsLoading(true);
-      const res = await conversationService.getConversations({ limit: 10, sort: 'newest' });
-      const list = res?.data?.conversations || res?.conversations || (Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []));
+      const res = await conversationService.getConversations({ limit: 15, sort: 'newest' });
+      const list =
+        res?.data?.conversations ||
+        res?.conversations ||
+        (Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []);
       setRecentConversations(list);
     } catch (err) {
       console.error(err);
@@ -57,7 +73,10 @@ export default function DashboardPage() {
     try {
       setMeetingsLoading(true);
       const res = await conversationService.getConversations({ category: 'meetings', limit: 3 });
-      const list = res?.data?.conversations || res?.conversations || (Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []));
+      const list =
+        res?.data?.conversations ||
+        res?.conversations ||
+        (Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []);
       setUpcomingMeetings(list);
     } catch (err) {
       console.error(err);
@@ -92,7 +111,7 @@ export default function DashboardPage() {
         prev.map((c) => (c._id === id ? { ...c, isImportant } : c))
       );
       toast.success(isImportant ? 'Starred' : 'Unstarred');
-    } catch (err) {
+    } catch {
       toast.error('Failed to update email');
     }
   };
@@ -102,7 +121,7 @@ export default function DashboardPage() {
       await conversationService.updateConversation(id, { isArchived: true });
       setRecentConversations((prev) => prev.filter((c) => c._id !== id));
       toast.success('Conversation archived');
-    } catch (err) {
+    } catch {
       toast.error('Failed to archive email');
     }
   };
@@ -113,70 +132,135 @@ export default function DashboardPage() {
       setRecentConversations((prev) =>
         prev.map((c) => (c._id === id ? { ...c, isRead } : c))
       );
-    } catch (err) {
+    } catch {
       toast.error('Failed to update read status');
     }
   };
 
+  const filteredConversations = useMemo(() => {
+    if (activeFilter === 'all') return recentConversations.slice(0, 10);
+    if (activeFilter === 'unread') return recentConversations.filter((c) => !c.isRead);
+    if (activeFilter === 'action_required') {
+      return recentConversations.filter(
+        (c) => c.status === 'action_required' || c.aiClassification === 'ASSISTANT_TO_REPLY'
+      );
+    }
+    return recentConversations.filter((c) => c.aiClassification === activeFilter);
+  }, [recentConversations, activeFilter]);
+
+  const triageBuckets = useMemo(() => {
+    const asst = stats?.assistantToReply || 0;
+    const client = stats?.clientToReply || 0;
+    const noReply = stats?.noReplyNeeded || 0;
+    const review = stats?.needsReview || 0;
+    const sum = Math.max(asst + client + noReply + review, 1);
+
+    return [
+      {
+        key: 'ASSISTANT_TO_REPLY',
+        label: 'Assistant to Reply',
+        count: asst,
+        pct: Math.round((asst / sum) * 100),
+        color: '#6366F1',
+        path: '/assistant/category/ASSISTANT_TO_REPLY',
+      },
+      {
+        key: 'CLIENT_TO_REPLY',
+        label: 'Client to Reply',
+        count: client,
+        pct: Math.round((client / sum) * 100),
+        color: '#F59E0B',
+        path: '/assistant/category/CLIENT_TO_REPLY',
+      },
+      {
+        key: 'NO_REPLY_NEEDED',
+        label: 'No Reply Needed',
+        count: noReply,
+        pct: Math.round((noReply / sum) * 100),
+        color: '#10B981',
+        path: '/assistant/category/NO_REPLY_NEEDED',
+      },
+      {
+        key: 'NEEDS_REVIEW',
+        label: 'Needs Review',
+        count: review,
+        pct: Math.round((review / sum) * 100),
+        color: '#F43F5E',
+        path: '/assistant/category/NEEDS_REVIEW',
+      },
+    ];
+  }, [stats]);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
+    <div className="dash-root">
+      {/* Executive Command Hero Banner */}
+      <div className="dash-hero">
         <div>
-          <h1 style={{ fontSize: '26px', fontWeight: 700, color: 'var(--text-h)', margin: 0 }}>
+          <div className="dash-status-pill">
+            <span className="dash-status-dot" />
+            <span>AI Copilot Active • {currentDate}</span>
+          </div>
+          <h1 className="dash-hero-title">
             {greeting}, {user?.name || 'Assistant'}
           </h1>
-          <p style={{ fontSize: '14px', color: 'var(--text-m)', marginTop: '4px', margin: 0 }}>
-            {currentDate} • Executive Inbox is synchronized
+          <p className="dash-hero-briefing">
+            {statsLoading ? (
+              'Synchronizing your executive inbox metrics...'
+            ) : (
+              <>
+                You have <strong>{stats?.assistantToReply || 0}</strong> threads ready for your reply,{' '}
+                <strong>{stats?.clientToReply || 0}</strong> escalated to the client, and{' '}
+                <strong>{stats?.needsReview || 0}</strong> flagged for AI review.
+              </>
+            )}
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <Button
-            variant="secondary"
-            icon={<Sparkles size={15} />}
+        <div className="dash-hero-actions">
+          <button
+            type="button"
+            className="dash-btn-glass"
             onClick={() => navigate('/assistant/category/NEEDS_REVIEW')}
           >
-            Review AI Queue
-          </Button>
-          <Button
-            variant="primary"
-            icon={<Mail size={15} />}
+            <Sparkles size={15} />
+            <span>Review AI Queue</span>
+            {(stats?.needsReview || 0) > 0 && (
+              <span className="dash-badge-count">{stats.needsReview}</span>
+            )}
+          </button>
+          <button
+            type="button"
+            className="dash-btn-aurora"
             onClick={() => navigate('/assistant/inbox')}
           >
-            Open Inbox
-          </Button>
+            <Mail size={15} />
+            <span>Open Inbox</span>
+          </button>
         </div>
       </div>
 
       {/* 6 StatsCards responsive grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-          gap: '16px',
-        }}
-      >
+      <div className="dash-stats-grid">
         <StatsCard
           label="Total Emails"
           value={stats?.total || 0}
-          icon={<Mail size={20} />}
-          color="var(--accent)"
+          icon={<Mail size={18} />}
+          color="#4F7CFF"
           loading={statsLoading}
           onClick={() => navigate('/assistant/inbox')}
         />
         <StatsCard
           label="Unread"
           value={stats?.unread || 0}
-          icon={<MailCheck size={20} />}
-          color="#3B82F6"
+          icon={<MailCheck size={18} />}
+          color="#06B6D4"
           loading={statsLoading}
           onClick={() => navigate('/assistant/inbox?filter=unread')}
         />
         <StatsCard
           label="Important"
           value={stats?.important || 0}
-          icon={<Star size={20} />}
+          icon={<Star size={18} />}
           color="#F59E0B"
           loading={statsLoading}
           onClick={() => navigate('/assistant/category/important')}
@@ -184,7 +268,7 @@ export default function DashboardPage() {
         <StatsCard
           label="Action Required"
           value={stats?.actionRequired || 0}
-          icon={<AlertCircle size={20} />}
+          icon={<AlertCircle size={18} />}
           color="#EF4444"
           loading={statsLoading}
           onClick={() => navigate('/assistant/category/action_required')}
@@ -192,7 +276,7 @@ export default function DashboardPage() {
         <StatsCard
           label="Asst. to Reply"
           value={stats?.assistantToReply || 0}
-          icon={<Reply size={20} />}
+          icon={<Reply size={18} />}
           color="#6366F1"
           loading={statsLoading}
           onClick={() => navigate('/assistant/category/ASSISTANT_TO_REPLY')}
@@ -200,65 +284,122 @@ export default function DashboardPage() {
         <StatsCard
           label="Client to Reply"
           value={stats?.clientToReply || 0}
-          icon={<User size={20} />}
-          color="#D97706"
+          icon={<User size={18} />}
+          color="#D946EF"
           loading={statsLoading}
           onClick={() => navigate('/assistant/category/CLIENT_TO_REPLY')}
         />
       </div>
 
-      {/* Main 2-column content layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '24px' }} className="dashboard-grid">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Recent Conversations */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h2 style={{ fontSize: '17px', fontWeight: 600, color: 'var(--text-h)', margin: 0 }}>
-                  Recent Conversations
-                </h2>
-                <span style={{ fontSize: '12px', color: 'var(--text-m)' }}>
-                  (Latest 10)
-                </span>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<ArrowRight size={14} />}
-                onClick={() => navigate('/assistant/inbox')}
-              >
-                View all in Inbox
-              </Button>
-            </div>
-
-            <EmailList
-              conversations={recentConversations}
-              isLoading={conversationsLoading}
-              onToggleStar={handleToggleStar}
-              onToggleArchive={handleToggleArchive}
-              onToggleRead={handleToggleRead}
-            />
+      {/* AI Triage Distribution Bar */}
+      <div className="dash-triage-card">
+        <div className="dash-triage-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Sparkles size={16} color="var(--accent)" />
+            <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-h)' }}>
+              AI Responsibility Triage Breakdown
+            </span>
           </div>
+          <span style={{ fontSize: '12px', color: 'var(--text-m)' }}>
+            Click any bucket to filter &amp; act
+          </span>
         </div>
 
-        {/* Right column: Upcoming Meetings & Notifications */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }} className="dashboard-side">
+        <div className="dash-triage-bar">
+          {triageBuckets.map((bucket) =>
+            bucket.count > 0 ? (
+              <div
+                key={bucket.key}
+                className="dash-triage-segment"
+                onClick={() => navigate(bucket.path)}
+                title={`${bucket.label}: ${bucket.count} (${bucket.pct}%)`}
+                style={{
+                  width: `${Math.max(bucket.pct, 4)}%`,
+                  backgroundColor: bucket.color,
+                }}
+              />
+            ) : null
+          )}
+        </div>
+
+        <div className="dash-triage-legend">
+          {triageBuckets.map((bucket) => (
+            <button
+              key={bucket.key}
+              type="button"
+              className="dash-legend-pill"
+              onClick={() => navigate(bucket.path)}
+            >
+              <span className="dash-legend-dot" style={{ backgroundColor: bucket.color }} />
+              <span>{bucket.label}</span>
+              <strong style={{ color: 'var(--text-h)' }}>{bucket.count}</strong>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main 2-column content layout */}
+      <div className="dash-main-grid">
+        <div>
+          <div className="dash-section-header">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h2 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-h)', margin: 0 }}>
+                Recent Conversations
+              </h2>
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  color: 'var(--accent)',
+                  background: 'var(--accent-lt)',
+                  padding: '2px 8px',
+                  borderRadius: '9999px',
+                }}
+              >
+                {filteredConversations.length} shown
+              </span>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<ArrowRight size={14} />}
+              onClick={() => navigate('/assistant/inbox')}
+            >
+              View all in Inbox
+            </Button>
+          </div>
+
+          <div className="dash-filter-tabs">
+            {FILTER_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                className={`dash-filter-tab ${activeFilter === tab.key ? 'active' : ''}`}
+                onClick={() => setActiveFilter(tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <EmailList
+            conversations={filteredConversations}
+            isLoading={conversationsLoading}
+            onToggleStar={handleToggleStar}
+            onToggleArchive={handleToggleArchive}
+            onToggleRead={handleToggleRead}
+          />
+        </div>
+
+        {/* Right column: Upcoming Meetings, Alerts & Quick Shortcuts */}
+        <div className="dash-side-col">
           {/* Upcoming Meetings */}
-          <div
-            style={{
-              background: 'var(--surface)',
-              borderRadius: 'var(--radius)',
-              border: '1px solid var(--border)',
-              padding: '20px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Calendar size={18} color="var(--accent)" />
-                <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-h)', margin: 0 }}>
-                  Upcoming Meetings
-                </h3>
-              </div>
+          <div className="dash-panel">
+            <div className="dash-panel-header">
+              <h3 className="dash-panel-title">
+                <Calendar size={17} color="var(--accent)" />
+                <span>Upcoming Meetings</span>
+              </h3>
               <span
                 style={{
                   fontSize: '11px',
@@ -275,8 +416,8 @@ export default function DashboardPage() {
 
             {meetingsLoading ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <Skeleton height={40} />
-                <Skeleton height={40} />
+                <Skeleton height={44} />
+                <Skeleton height={44} />
               </div>
             ) : upcomingMeetings.length === 0 ? (
               <p style={{ fontSize: '13px', color: 'var(--text-m)', margin: 0 }}>
@@ -287,20 +428,15 @@ export default function DashboardPage() {
                 {upcomingMeetings.map((conv) => (
                   <div
                     key={conv._id}
+                    className="dash-meeting-item"
                     onClick={() => navigate(`/assistant/conversations/${conv._id}`)}
-                    style={{
-                      padding: '10px 12px',
-                      backgroundColor: 'var(--bg)',
-                      borderRadius: 'var(--radius-sm)',
-                      cursor: 'pointer',
-                      border: '1px solid var(--border)',
-                    }}
                   >
                     <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-h)' }}>
                       {conv.subject}
                     </div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-m)', marginTop: '2px' }}>
-                      With: {conv.participants?.[0]?.name || 'Participant'}
+                    <div style={{ fontSize: '11.5px', color: 'var(--text-m)', marginTop: '3px', display: 'flex', justifyContent: 'space-between' }}>
+                      <span>With: {conv.participants?.[0]?.name || 'Participant'}</span>
+                      <span style={{ color: 'var(--accent)', fontWeight: 600 }}>Open →</span>
                     </div>
                   </div>
                 ))}
@@ -308,51 +444,47 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* AI Notifications */}
-          <div
-            style={{
-              background: 'var(--surface)',
-              borderRadius: 'var(--radius)',
-              border: '1px solid var(--border)',
-              padding: '20px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-              <Bell size={18} color="var(--warning)" />
-              <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-h)', margin: 0 }}>
-                Recent Activity & Alerts
+          {/* Recent Activity & Alerts */}
+          <div className="dash-panel">
+            <div className="dash-panel-header">
+              <h3 className="dash-panel-title">
+                <Bell size={17} color="var(--warning)" />
+                <span>Recent Activity &amp; Alerts</span>
               </h3>
             </div>
 
             {notifLoading ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <Skeleton height={30} />
-                <Skeleton height={30} />
+                <Skeleton height={32} />
+                <Skeleton height={32} />
               </div>
             ) : notifications.length === 0 ? (
               <p style={{ fontSize: '13px', color: 'var(--text-m)', margin: 0 }}>
                 No recent notifications.
               </p>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {notifications.map((n, i) => (
-                  <div key={n._id || i} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                  <div
+                    key={n._id || i}
+                    className={`dash-alert-item ${!n.isRead ? 'unread' : ''}`}
+                  >
                     <div
                       style={{
                         width: 8,
                         height: 8,
                         borderRadius: '50%',
-                        backgroundColor: !n.isRead ? 'var(--accent)' : 'var(--text-m)',
+                        backgroundColor: !n.isRead ? 'var(--accent)' : '#CBD5E1',
                         marginTop: 6,
                         flexShrink: 0,
                       }}
                     />
                     <div>
-                      <div style={{ fontSize: '13px', fontWeight: !n.isRead ? 600 : 400, color: 'var(--text-h)' }}>
+                      <div style={{ fontSize: '12.5px', fontWeight: !n.isRead ? 600 : 400, color: 'var(--text-h)' }}>
                         {n.title || n.message || 'Notification'}
                       </div>
                       {n.body && (
-                        <div style={{ fontSize: '12px', color: 'var(--text-m)', marginTop: '2px' }}>
+                        <div style={{ fontSize: '11.5px', color: 'var(--text-m)', marginTop: '2px' }}>
                           {n.body}
                         </div>
                       )}
@@ -362,16 +494,52 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
+
+          {/* Quick Workspace Shortcuts */}
+          <div className="dash-panel">
+            <div className="dash-panel-header">
+              <h3 className="dash-panel-title">
+                <CheckCircle2 size={17} color="#10B981" />
+                <span>Quick Shortcuts</span>
+              </h3>
+            </div>
+            <div className="dash-shortcut-grid">
+              <button
+                type="button"
+                className="dash-shortcut-btn"
+                onClick={() => navigate('/assistant/replies')}
+              >
+                <FileText size={15} />
+                <span>Reply Drafts</span>
+              </button>
+              <button
+                type="button"
+                className="dash-shortcut-btn"
+                onClick={() => navigate('/assistant/category/waiting')}
+              >
+                <Clock size={15} />
+                <span>Waiting ({stats?.waitingForResponse || 0})</span>
+              </button>
+              <button
+                type="button"
+                className="dash-shortcut-btn"
+                onClick={() => navigate('/assistant/category/NO_REPLY_NEEDED')}
+              >
+                <CheckCircle2 size={15} />
+                <span>No Reply</span>
+              </button>
+              <button
+                type="button"
+                className="dash-shortcut-btn"
+                onClick={() => navigate('/assistant/settings')}
+              >
+                <Settings size={15} />
+                <span>Settings</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-
-      <style>{`
-        @media(min-width: 1100px) {
-          .dashboard-grid {
-            grid-template-columns: 2fr 1fr !important;
-          }
-        }
-      `}</style>
     </div>
   );
 }
