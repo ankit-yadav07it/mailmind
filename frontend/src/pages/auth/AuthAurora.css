@@ -1,0 +1,388 @@
+.aurora-page {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #0b0d24;
+  padding: 32px 24px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Multi-layered Aurora Mesh Gradient */
+.aurora-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 70% at 12% 20%, rgba(6, 228, 201, 0.72) 0%, transparent 58%),
+    radial-gradient(ellipse 65% 75% at 45% 8%, rgba(16, 185, 129, 0.45) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 80% at 52% 52%, rgba(217, 70, 239, 0.78) 0%, transparent 60%),
+    radial-gradient(ellipse 65% 65% at 88% 18%, rgba(236, 72, 153, 0.72) 0%, transparent 55%),
+    radial-gradient(ellipse 75% 70% at 86% 84%, rgba(6, 182, 212, 0.75) 0%, transparent 58%),
+    radial-gradient(ellipse 60% 60% at 58% 90%, rgba(251, 191, 36, 0.62) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 60% at 15% 88%, rgba(79, 70, 229, 0.8) 0%, transparent 60%),
+    linear-gradient(135deg, #090d28 0%, #1d1145 48%, #0b1633 100%);
+}
+
+.aurora-glow {
+  position: absolute;
+  inset: -15%;
+  background:
+    radial-gradient(circle at 28% 35%, rgba(0, 245, 212, 0.35), transparent 42%),
+    radial-gradient(circle at 65% 45%, rgba(244, 63, 94, 0.3), transparent 45%),
+    radial-gradient(circle at 52% 75%, rgba(250, 204, 21, 0.25), transparent 40%);
+  filter: blur(55px);
+  animation: auroraFloat 16s ease-in-out infinite alternate;
+}
+
+.aurora-ribbons {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.75;
+  mix-blend-mode: screen;
+}
+
+@keyframes auroraFloat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-2%, 2%, 0) scale(1.06);
+  }
+}
+
+/* Main Content Container */
+.aurora-container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1120px;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+  gap: 56px;
+}
+
+/* Left Hero Section */
+.aurora-hero {
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px 8px;
+}
+
+.aurora-hero-title {
+  font-size: clamp(42px, 5.2vw, 64px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-shadow: 0 4px 24px rgba(10, 10, 35, 0.28);
+  margin-bottom: 20px;
+}
+
+.aurora-hero-subtitle {
+  font-size: 18px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
+  max-width: 440px;
+  font-weight: 400;
+  text-shadow: 0 2px 12px rgba(10, 10, 35, 0.22);
+  margin-bottom: 44px;
+}
+
+.aurora-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+/* Floating White Auth Card */
+.aurora-card {
+  width: 100%;
+  max-width: 420px;
+  justify-self: end;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(20px);
+  border-radius: 22px;
+  padding: 36px 32px 30px;
+  box-shadow:
+    0 30px 70px -15px rgba(8, 10, 32, 0.48),
+    0 0 0 1px rgba(255, 255, 255, 0.55);
+  color: #0f172a;
+}
+
+.aurora-card-header {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.aurora-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 14px;
+}
+
+.aurora-card-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+
+.aurora-card-subtitle {
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+/* Quick Demo Access Pills */
+.aurora-demo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.aurora-demo-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.aurora-demo-pill:hover {
+  border-color: #6366f1;
+  background: #f8fafc;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(99, 102, 241, 0.12);
+}
+
+.aurora-demo-pill.active {
+  border-color: #06b6d4;
+  background: #ecfeff;
+  color: #0e7490;
+}
+
+/* Divider */
+.aurora-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 16px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.aurora-divider::before,
+.aurora-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+/* Form Controls */
+.aurora-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aurora-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 6px;
+}
+
+.aurora-input-wrap {
+  position: relative;
+}
+
+.aurora-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  font-size: 13.5px;
+  color: #0f172a;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.aurora-input.with-icon {
+  padding-right: 40px;
+}
+
+.aurora-input::placeholder {
+  color: #94a3b8;
+}
+
+.aurora-input:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+}
+
+.aurora-eye-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+}
+
+.aurora-eye-btn:hover {
+  color: #0f172a;
+}
+
+.aurora-error {
+  background: #fef2f2;
+  color: #dc2626;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  margin-bottom: 14px;
+  border: 1px solid #fecaca;
+}
+
+/* Gradient Primary Button */
+.aurora-submit-btn {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #06e4c9 0%, #5b7cff 52%, #d946ef 100%);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 8px 22px -4px rgba(91, 124, 255, 0.45);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.aurora-submit-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -4px rgba(217, 70, 239, 0.45);
+  filter: brightness(1.04);
+}
+
+.aurora-submit-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.aurora-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Role Cards for Register */
+.aurora-role-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.aurora-role-card {
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 11px;
+  cursor: pointer;
+  background: #f8fafc;
+  transition: all 0.15s ease;
+}
+
+.aurora-role-card:hover {
+  border-color: #94a3b8;
+}
+
+.aurora-role-card.selected {
+  border-color: #6366f1;
+  background: #eef2ff;
+}
+
+.aurora-card-footer {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.aurora-link {
+  font-weight: 600;
+  color: #0891b2;
+  text-decoration: none;
+}
+
+.aurora-link:hover {
+  text-decoration: underline;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 900px) {
+  .aurora-page {
+    padding: 28px 16px;
+    align-items: flex-start;
+  }
+
+  .aurora-container {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    justify-items: center;
+  }
+
+  .aurora-hero {
+    text-align: center;
+    align-items: center;
+    padding: 8px 0 0;
+  }
+
+  .aurora-hero-subtitle {
+    font-size: 15px;
+    margin-bottom: 18px;
+  }
+
+  .aurora-card {
+    justify-self: center;
+    padding: 28px 22px 24px;
+  }
+}
