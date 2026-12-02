@@ -28,7 +28,7 @@ export default function Sidebar({ collapsed, onToggle }) {
     <aside
       style={{
         width: collapsed ? 64 : 240,
-        minHeight: '100vh',
+        height: '100vh',
         background: 'var(--primary)',
         display: 'flex',
         flexDirection: 'column',

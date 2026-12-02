@@ -26,7 +26,7 @@ export default function AssistantLayout() {
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg)' }}>
+    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--bg)' }}>
       {/* Mobile overlay */}
       {mobileOpen && (
         <div
@@ -51,7 +51,7 @@ export default function AssistantLayout() {
       </div>
 
       {/* Main */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
         <Topbar
           onMenuToggle={() => setMobileOpen(v => !v)}
           title={getTitle(location.pathname)}
